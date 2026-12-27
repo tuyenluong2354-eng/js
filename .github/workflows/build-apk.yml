@@ -13,6 +13,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Giải nén project từ secure-game-apk.zip (đã upload sẵn trong repo)
+        run: |
+          unzip -o secure-game-apk.zip -d _extracted
+          cp -r _extracted/secure-game-apk/app .
+          cp -r _extracted/secure-game-apk/game-src .
+          cp -r _extracted/secure-game-apk/tools .
+          cp _extracted/secure-game-apk/build.gradle .
+          cp _extracted/secure-game-apk/settings.gradle .
+          cp _extracted/secure-game-apk/gradle.properties .
+          rm -rf _extracted
+          echo "Đã giải nén xong, cấu trúc project:"
+          find . -maxdepth 2 -not -path '*/.git*'
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -42,34 +55,16 @@ jobs:
         run: |
           chmod +x ./gradlew 2>/dev/null || true
 
-      - name: Build APK release (chưa ký)
+      - name: Build APK debug (Gradle tự ký sẵn, không cần keystore)
         run: |
           if [ -f ./gradlew ]; then
-            ./gradlew assembleRelease --no-daemon
+            ./gradlew assembleDebug --no-daemon
           else
-            gradle assembleRelease --no-daemon
+            gradle assembleDebug --no-daemon
           fi
-
-      - name: Ký APK
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          echo "$KEYSTORE_BASE64" | base64 -d > release.keystore
-          BUILD_TOOLS=$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)
-          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" sign \
-            --ks release.keystore \
-            --ks-pass pass:"$KEYSTORE_PASSWORD" \
-            --ks-key-alias "$KEY_ALIAS" \
-            --key-pass pass:"$KEY_PASSWORD" \
-            --out app-release-signed.apk \
-            app/build/outputs/apk/release/app-release-unsigned.apk
-          rm -f release.keystore
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: game-apk
-          path: app-release-signed.apk
+          path: app/build/outputs/apk/debug/app-debug.apk
