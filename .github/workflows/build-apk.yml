@@ -24,11 +24,12 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Cài NDK + CMake
-        run: sdkmanager --install "ndk;26.1.10909125" "cmake;3.22.1"
+      - name: Chấp nhận license & cài NDK + CMake (dùng Android SDK có sẵn trên runner)
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platform-tools" "platforms;android-34" "build-tools;34.0.0" \
+            "ndk;26.1.10909125" "cmake;3.22.1"
 
       - name: Mã hoá game script (lớp 1 + lớp 2)
         run: |
